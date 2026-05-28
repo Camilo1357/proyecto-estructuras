@@ -1,0 +1,52 @@
+[
+    {
+    "id": 1,
+    "nombre": "Ana",
+    "edad": 25,
+    "ciudad": "Medellín",
+    "direccion": {
+      "barrio": "Laureles",
+      "codigo_postal": 50031
+    }
+    },
+    {
+    "id": 2,
+    "nombre": "Carlos",
+    "edad": 31,
+    "ciudad": "Bogotá",
+    "direccion": {
+        "barrio": "Chapinero",
+        "codigo_postal": 110231
+    }
+    },
+    {
+    "id": 3,
+    "nombre": "Sofía",
+    "edad": 28,
+    "ciudad": "Cali",
+    "direccion": {
+        "barrio": "San Antonio",
+        "codigo_postal": 760001
+    }
+    },
+    {
+    "id": 4,
+    "nombre": "Diego",
+    "edad": 22,
+    "ciudad": "Barranquilla",
+    "direccion": {
+        "barrio": "El Prado",
+        "codigo_postal": 123456
+    }
+    },
+    {
+    "id": 5,
+    "nombre": "Valentina",
+    "edad": 30,
+    "ciudad": "Cartagena",
+    "direccion": {
+        "barrio": "Getsemaní",
+        "codigo_postal": 130001
+    }
+    }
+]
