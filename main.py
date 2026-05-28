@@ -485,6 +485,185 @@ class collection:
             if node is not None:
                 return node.value
         return 0
+    
+    def delete_all_nodes_by_filter(self, query: Dict[str, Any]) -> int:
+        """
+        Busca todos los documentos que cumplan con el filtro y vacía por completo 
+        sus árboles (elimina todos sus nodos dejando el documento vacío).
+        Retorna la cantidad de documentos que fueron vaciados.
+        """
+        vaciados_count = 0
+        if self.listDocs.head is None:
+            return vaciados_count
+
+        current_doc = self.listDocs.head
+
+        # 1. Recorrer la lista enlazada de documentos
+        while current_doc is not None:
+            tree_root = current_doc.value.root
+            
+            # Reutilizamos la lógica para verificar si este documento cumple el filtro
+            match = True
+            for path, condition in query.items():
+                path_list = path.split(".")
+                target_node = self._get_node_by_path(tree_root, path_list)
+                
+                if target_node is None or not self._eval_condition(target_node.value, condition):
+                    match = False
+                    break
+            
+            # 2. Si el documento coincide, eliminamos todos los nodos de su árbol
+            if match:
+                # Opción A: Cortar la raíz del árbol dejando el árbol totalmente vacío
+                current_doc.value.root = None 
+                
+                # Opción B (Por si el profesor exige que 'root' siga existiendo pero sin datos):
+                # tree_root.value = None
+                # tree_root.children.head = None
+                # tree_root.children.size = 0
+                
+                vaciados_count += 1
+                
+            current_doc = current_doc.next
+
+        return vaciados_count
+    
+    def delete_documents_older_than(self, k: int) -> int:
+        """
+        Elimina por completo de la colección todos los documentos 
+        cuya edad sea estrictamente mayor a k ($gt k).
+        Retorna la cantidad de documentos que fueron eliminados.
+        """
+        elimina_count = 0
+        if self.listDocs.head is None:
+            return elimina_count
+
+        # CASO 1: Eliminar los nodos que están al principio (en la cabeza)
+        # Mientras la cabeza cumpla la condición, la saltamos moviendo la cabeza al siguiente
+        while self.listDocs.head is not None:
+            tree_root = self.listDocs.head.value.root
+            target_node = self._get_node_by_path(tree_root, ["edad"])
+            
+            # Verificamos si tiene el campo edad y si es mayor a k
+            if target_node is not None and target_node.value is not None and target_node.value > k:
+                self.listDocs.head = self.listDocs.head.next  # Desvincular de la cabeza
+                self.listDocs.size -= 1
+                elimina_count += 1
+            else:
+                # Si la cabeza actual ya no cumple la condición, paramos este ciclo
+                break
+
+        # CASO 2: Eliminar nodos en el medio o al final de la lista
+        # Si después del CASO 1 la lista quedó vacía, terminamos
+        if self.listDocs.head is None:
+            return elimina_count
+
+        current = self.listDocs.head
+        # Vamos revisando siempre el elemento que sigue (current.next)
+        while current.next is not None:
+            tree_root = current.next.value.root
+            target_node = self._get_node_by_path(tree_root, ["edad"])
+            
+            if target_node is not None and target_node.value is not None and target_node.value > k:
+                # El truco clave: saltar el nodo intermedio enlazando directamente al de más adelante
+                current.next = current.next.next  
+                self.listDocs.size -= 1
+                elimina_count += 1
+                # NO avanzamos 'current' en este paso porque el nuevo current.next debe ser evaluado en la siguiente vuelta
+            else:
+                current = current.next  # Avanzar normalmente si no cumple la condición
+
+        return elimina_count
+    
+    def remove_all_leaves_from_collection(self) -> None:
+        """
+        Recorre todos los documentos de la colección y elimina de forma recursiva 
+        todos los nodos hoja (los que contienen valores finales como strings o ints), 
+        dejando únicamente los nodos que son padres (objetos con hijos).
+        """
+        if self.listDocs.head is None:
+            return
+
+        current_doc = self.listDocs.head
+
+        # 1. Recorrer la lista enlazada de documentos
+        while current_doc is not None:
+            if current_doc.value.root is not None:
+                # Llamar a la función recursiva para limpiar los hijos desde la raíz
+                self._clean_leaves_recursive(current_doc.value.root)
+            current_doc = current_doc.next
+
+    def _clean_leaves_recursive(self, current_node: NodeTree) -> None:
+        """
+        Método auxiliar recursivo que recorre la lista LinkedListChild de un nodo 
+        y elimina los hijos que no tienen descendencia (nodos hoja con valores).
+        """
+        if current_node.children.head is None:
+            return
+
+        # Filtrar la cabeza de la lista de hijos si es una hoja
+        while current_node.children.head is not None:
+            child = current_node.children.head.value
+            # Un nodo es una hoja si no tiene hijos propios (children.head es None)
+            if child.children.head is None:
+                # Lo eliminamos saltando la cabeza de la lista enlazada de hijos
+                current_node.children.head = current_node.children.head.next
+                current_node.children.size -= 1
+            else:
+                # Si el primer hijo sí tiene descendencia, rompemos el ciclo while
+                # para procesar el resto de la lista enlazada
+                break
+
+        # Filtrar los nodos hoja en el resto de la lista enlazada de hijos
+        current_child_item = current_node.children.head
+        if current_child_item is None:
+            return
+
+        while current_child_item.next is not None:
+            next_child = current_child_item.next.value
+            
+            if next_child.children.head is None:
+                # El siguiente nodo es una hoja, lo saltamos reajustando el puntero .next
+                current_child_item.next = current_child_item.next.next
+                current_node.children.size -= 1
+                # NO avanzamos el puntero actual porque el nuevo 'next' debe ser evaluado
+            else:
+                # Si no es hoja, avanzamos normalmente y entramos en él recursivamente
+                self._clean_leaves_recursive(next_child)
+                current_child_item = current_child_item.next
+
+    def delete_field_in_doc(self, doc_name: str, path: str) -> bool:
+        """
+        Busca un documento específico (ej: 'doc_2') y elimina un campo por su ruta (ej: 'direccion.codigo_postal').
+        """
+        # 1. Encontrar el documento correcto en la lista de documentos
+        try:
+            target_idx = int(doc_name.split("_")[1])
+        except (IndexError, ValueError):
+            return False
+
+        current_doc = self.listDocs.head
+        idx = 1
+        while current_doc is not None and idx < target_idx:
+            current_doc = current_doc.next
+            idx += 1
+            
+        if current_doc is None:
+            return False # No existe el documento
+            
+        # 2. Navegar hasta el PADRE del nodo que queremos eliminar
+        tree_root = current_doc.value.root
+        path_list = path.split(".")
+        field_to_delete = path_list[-1]  # El último elemento es la clave a borrar
+        parent_path = path_list[:-1]     # Todo lo anterior es la ruta al padre
+        
+        # Buscar el nodo padre
+        parent_node = self._get_node_by_path(tree_root, parent_path)
+        if parent_node is None:
+            return False
+            
+        # 3. Llamar al eliminador de su lista de hijos
+        return parent_node.children.remove_child(field_to_delete)
         
           
 example = json_to_tree()
