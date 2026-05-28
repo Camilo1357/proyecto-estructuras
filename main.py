@@ -486,15 +486,7 @@ class collection:
                 return node.value
         return 0
         
-                
-"""
-example = json_to_tree()
-data = example.read_json("/users/camiloacostaotero/Desktop/ejemplo.json")
-print(example.Jtree(data))
-print(example.Jtree(data).head.value.root.children.head.next.next.next.next.value)
-coleccion = collection(example.Jtree(data))
-print(coleccion.find2({"direccion.codigo_postal": 110231}))
-"""
+          
 example = json_to_tree()
 data = example.read_json("/users/camiloacostaotero/Desktop/ejemplo.json")
 
