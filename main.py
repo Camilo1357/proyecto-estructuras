@@ -664,6 +664,32 @@ class collection:
             
         # 3. Llamar al eliminador de su lista de hijos
         return parent_node.children.remove_child(field_to_delete)
+    
+    def change_name(self, k: int, current_doc: Any = None, current_node: Any = None, cont: int = 1) -> None:
+        if current_doc is None:
+            current_doc = self.listDocs.head
+
+        while current_doc is not None:
+            
+            if current_node is None:
+                if current_doc.value.root is not None:
+                    current_node = current_doc.value.root.children.head
+                else:
+                    current_node = None
+            while current_node is not None:
+                if cont == k:
+             
+                    if type(current_node.value.value) == str:
+                        current_node.value.value = "no cancelen"
+                        print(f"3-{current_node.value.value}") 
+
+                elif cont < k and current_node.value.children.head is not None:
+                    self.change_name(k, current_doc, current_node.value.children.head, cont + 1)
+
+                current_node = current_node.next
+
+            current_doc = current_doc.next
+            current_node = None
         
           
 example = json_to_tree()
